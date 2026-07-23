@@ -27,6 +27,22 @@ class NoteService:
     async def get_all(self, owner_id: int) -> list[Note]:
         return await self.notes.get_all_by_owner(owner_id)
 
+    async def search(
+        self,
+        owner_id: int,
+        query: str,
+        limit: int,
+        offset: int,
+    ) -> list[Note]:
+        normalized_query = query.strip()
+
+        return await self.notes.search_by_owner(
+            owner_id,
+            normalized_query,
+            limit,
+            offset,
+        )
+
     async def get_one(self, note_id: int, owner_id: int) -> Note:
         note = await self.notes.get_by_id_and_owner(note_id, owner_id)
 
