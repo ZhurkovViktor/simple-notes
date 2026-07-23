@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from dishka.integrations.fastapi import FromDishka, inject
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.dependencies import get_current_user
 from app.database.models import Note, NoteHistory, User
@@ -34,6 +34,31 @@ async def list_notes(
     service: FromDishka[NoteService],
 ) -> list[Note]:
     return await service.get_all(current_user.id)
+
+
+@router.get("/search", response_model=list[NoteResponse])
+@inject
+async def search_notes(
+    query: Annotated[
+        str,
+        Query(
+            min_length=1,
+            max_length=200,
+            pattern=r".*\S.*",
+            description="Text to search for in note titles and contents",
+        ),
+    ],
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: FromDishka[NoteService],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[Note]:
+    return await service.search(
+        owner_id=current_user.id,
+        query=query,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/{note_id}", response_model=NoteResponse)

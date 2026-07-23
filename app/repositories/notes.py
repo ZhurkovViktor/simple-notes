@@ -1,4 +1,4 @@
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.models import Note, NoteHistory
@@ -18,6 +18,31 @@ class NoteRepository:
         result = await self.session.execute(
             select(Note).where(Note.owner_id == owner_id).order_by(Note.id),
         )
+        return list(result.scalars().all())
+
+    async def search_by_owner(
+        self,
+        owner_id: int,
+        query: str,
+        limit: int,
+        offset: int,
+    ) -> list[Note]:
+        search_pattern = f"%{query}%"
+
+        result = await self.session.execute(
+            select(Note)
+            .where(
+                Note.owner_id == owner_id,
+                or_(
+                    Note.title.ilike(search_pattern),
+                    Note.content.ilike(search_pattern),
+                ),
+            )
+            .order_by(Note.id)
+            .limit(limit)
+            .offset(offset),
+        )
+
         return list(result.scalars().all())
 
     async def get_by_id_and_owner(self, note_id: int, owner_id: int) -> Note | None:
